@@ -5,9 +5,10 @@ Why this exists: the search page renders round-hour markers (05:00, 06:00, 08:00
 that look like departures but carry no route, no carrier and no price. The older
 Playwright scraper collected them as real trips, which put ~16 non-existent intercity
 departures into the app. A trip is only real if its card has a duration ("Trukmė") with
-the route on the next line, and a fare. Everything else is discarded here, journeys with
-a change of bus ("Kelionė su persėdimu") included. The route line used to end in the
-link text "Reiso tvarkaraštis"; the scraped page lost it in December 2026.
+the route on the next line. Everything else is discarded here, journeys with a change of
+bus ("Kelionė su persėdimu") included. The route line used to end in the link text
+"Reiso tvarkaraštis"; the scraped page lost it in December 2026. A missing fare does not
+disqualify a trip: Marijampolės AP sells online only about three weeks ahead.
 
 Usage:
     python scripts/parse_firecrawl.py <workday.md> <saturday.md> <sunday.md>
@@ -42,7 +43,7 @@ def parse(path):
         for w in window:
             if TIME.match(w):
                 break  # the next card
-            if 'persėdimu' in w:
+            if 'persėdim' in w:
                 route = None  # a journey with a change of bus
                 break
             if w.startswith('Trukm'):
@@ -52,13 +53,13 @@ def parse(path):
                 route = w.replace('Reiso tvarkaraštis', '').strip()
             elif w.endswith('€'):
                 price = w
-            elif route and not carrier and w != 'Pirkti':
+            elif route and not carrier and w not in ('Pirkti', '* * *'):
                 carrier = re.split(r'!\[', w)[0].strip()
             after_duration = False
-        if not (route and price):
+        if not route:
             continue  # round-hour marker, duplicate card or transfer — not a trip
         trips[(dep, route)] = dict(dep=dep, arr=arr, route=route,
-                                   carrier=carrier or '?', price=price)
+                                   carrier=carrier or '?', price=price or '?')
     return trips
 
 

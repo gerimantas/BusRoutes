@@ -142,6 +142,18 @@ class FirecrawlParser(unittest.TestCase):
                 fh.write(page.replace('** \\- ', '** - '))
             self.assertEqual(parse(path), parse(os.path.join(FIX, name)))
 
+    def test_keeps_a_trip_not_yet_sold_online(self):
+        page = read_fixture('kaunas-juragiai_2026-12-31.md', 'r')
+        head, tail = page.split('**12:00** \\- 12:24', 1)
+        tail = re.sub(r'\d+,\d\d €', 'Bilietas internetu neparduodamas', tail, count=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'page.md')
+            with open(path, 'w', encoding='utf-8') as fh:
+                fh.write(head + '**12:00** \\- 12:24' + tail)
+            trips = parse(path)
+        self.assertEqual(len(trips), 24)
+        self.assertEqual(trips['12:00', 'Kaunas - Marijampolė']['price'], '?')
+
     def test_reads_routes_without_the_timetable_link_text(self):
         # Scraped 2026-12-25: the route line no longer ends in "Reiso tvarkaraštis".
         name = 'kaunas-juragiai_2026-12-31.md'
@@ -261,6 +273,11 @@ class KrsPage(unittest.TestCase):
         html = ''.join(f'<a href="/media/1/{n}">x</a>' for n in names + others)
         self.assertEqual(krs_pdf.unrecognised(html),
                          [urllib.parse.unquote(n) for n in names])
+        self.assertEqual(krs_pdf.list_pdfs(html), [])
+
+    def test_detour_map_is_not_a_timetable(self):
+        html = '<a href="/media/91363/106-transporto-schema-nuo-2026-11-11.pdf">x</a>'
+        self.assertEqual(krs_pdf.unrecognised(html), [])
         self.assertEqual(krs_pdf.list_pdfs(html), [])
 
     def test_real_page_has_no_unrecognised_route_106_pdf(self):

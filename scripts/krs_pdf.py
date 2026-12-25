@@ -39,6 +39,8 @@ ROUTE = re.compile(r'(?<!\d)106(?!\d)')
 # only "106-<day type>-nuo-<date>.pdf" is required. Season words (vasara, žiema),
 # letter variants (106-a) and anything else do not match: see unrecognised().
 NAME = re.compile(r'(?<!\d)106-(dd|šs|š|s)-nuo-(\d{4})-(\d{2})-(\d{2})\.pdf$', re.I)
+# A road map of a detour, no times in it: 106-transporto-schema-nuo-2026-11-11.pdf
+MAP = re.compile(r'(?<!\d)106-transporto-schema-nuo-', re.I)
 CLOCK = re.compile(r'\b\d{2}:\d{2}\b')
 
 KAUNAS_ROW = 'Kauno autobusų stotis'
@@ -118,10 +120,11 @@ def unrecognised(html):
     """Return the file names of route 106 PDFs whose name NAME cannot read.
 
     Such a PDF may be the new timetable under a new naming style; skipping it would
-    keep comparing the app with the old PDF and report all-clear.
+    keep comparing the app with the old PDF and report all-clear. Detour maps (MAP)
+    are left out.
     """
-    return [path.rsplit('/', 1)[-1] for path in route_links(html)
-            if not NAME.search(path.rsplit('/', 1)[-1])]
+    names = [path.rsplit('/', 1)[-1] for path in route_links(html)]
+    return [n for n in names if not NAME.search(n) and not MAP.search(n)]
 
 
 def list_pdfs(html):
