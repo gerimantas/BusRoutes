@@ -1,32 +1,36 @@
 # Grafikai — CONTEXT
 
 ## Status
-Active. The app carries only the October route 106 timetable; both sources match it.
+Active. The app carries only the October route 106 timetable; both sources matched it on
+2026-12-25, and dates checked from 2027-01-01 to 02-04 show no change.
 The watcher runs monthly (1st, 04:00 UTC; since 2026-10-18, was daily) and checks
 both sources in CI, ranked: autobusubilietai.lt is primary (exit code, app status
 "Tikrinta …", red after 35 days without a run, the data the app is updated from);
 the krs.lt PDFs are secondary, fetched via firecrawl from an LT IP, and open their
 own "krs.lt PDFs" issue without touching the app status. A route 106 PDF with an
-unreadable file name fails the krs.lt check. Cache `tvarkarastis-v31` live.
+unreadable file name fails the krs.lt check, except detour maps
+(`106-transporto-schema-nuo-…`). A trip is a card with a duration and a route line; a
+missing fare is allowed, a journey with a change is not. CI runs on Node 24. No open
+issues. Cache `tvarkarastis-v31` live.
 
 On a primary change the watcher also drafts the update as a pull request
 (`scripts/draft_update.py`, branch `schedule-update`): arrays rebuilt from the
 scrape, confirmed a week later, start date found by a day-by-day scan and set as
 `SWITCH_DATE`. The user merges it from any device; a refusal is commented on the
-issue. Tested end to end on GitHub 2026-10-09 (PR #8, cleaned up). 58 offline tests.
+issue. Tested end to end on GitHub 2026-10-09 (PR #8, cleaned up). 62 offline tests.
 
 ## Next Tasks
-- Move `setup-node@v4` / `upload-artifact@v4` off the deprecated Node 20 runtime
-  (`.github/workflows/schedule-watch.yml`).
+- Look at the scheduled Schedule Watch run of 2027-01-01, the first one since the parser
+  change: `gh run list --workflow schedule-watch.yml`, `gh issue list`.
 
 ## Done Log
 
+### 2026-12-25 (S7)
+- Node 20 -> 24 in CI; parser follows the changed page; krs.lt detour maps skipped
+- No timetable change found from 2027-01-01; issues #10 and #11 closed
+
 ### 2026-10-18 (S6)
 - Watcher monthly (1st, 04:00 UTC); app status stale after 35 days; cache v31
-
-### 2026-10-09 (S5)
-- Watcher drafts a timetable change as a PR (`draft_update.py`); tested on GitHub
-- `tests.yml` no longer runs on pull requests
 
 ## Key Facts
 - Live: https://gerimantas.github.io/BusRoutes/paper/grafikai.html
@@ -98,6 +102,14 @@ Full procedure: `.claude/skills/grafikai/SKILL.md`
 - `.github/workflows/tests.yml` — runs the tests on pushes changing scripts, tests, app
 
 ## Archive
+
+### Session 2026-12-25 (S7) — watcher repaired after a page change, Node 24, January checked
+- **Done:** `setup-node` v7.2.0, `upload-artifact` v7.0.2, Node 24 (firecrawl CLI needs >= 22). The primary check then failed: the firecrawl cloud no longer returns the "Reiso tvarkaraštis" text; the parser now uses `Trukmė` + route line. Issues #10, #11 closed; run 51782099458: both sources match. Dates 2027-01-01 to 02-04 checked: no change.
+- **Decided / overturned:** first guess (unescaped hyphen) did not fix CI; the cloud page did show the cause. "No fare = not a trip" was wrong: Marijampolės AP sells about 3 weeks ahead. Push of what riders do not see needs no yes; `paper/`, `sw.js`, manifest, icons do (owner).
+- **Code:** `.github/workflows/schedule-watch.yml`, `scripts/parse_firecrawl.py`, `scripts/krs_pdf.py` (`MAP`), `tests/test_check_schedule.py`, fixture `kaunas-juragiai_2026-12-31.md`, `README.md`. Commits `47b7b22`, `feba20a`, `9f4234d`, `0f9796b`, `785cd06`. Local only: `CLAUDE.md`, grafikai `SKILL.md`.
+- **Entry point:** `python -m unittest discover -s tests`; `gh workflow run schedule-watch.yml`
+- **Not measured:** the app's green tick on a screen; a scheduled run with the new parser.
+- **Delegation:** none; inline, each step needed the previous one. Claude tune-up done in the same session: vault `wiki/ai-toolchain/harness-reviews.md`.
 
 ### Session 2026-10-18 (S6) — watcher runs monthly instead of daily
 
