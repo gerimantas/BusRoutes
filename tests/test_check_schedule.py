@@ -131,6 +131,17 @@ class FirecrawlParser(unittest.TestCase):
         for rec in trips.values():
             self.assertTrue(rec['price'].endswith('€'), rec)
 
+    def test_reads_times_with_an_unescaped_hyphen(self):
+        # 2026-12-25: firecrawl wrote "**05:00** - 05:34" and every trip was missed.
+        name = 'kaunas-juragiai_2026-10-10.md'
+        page = read_fixture(name, 'r')
+        self.assertIn('** \\- ', page)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'page.md')
+            with open(path, 'w', encoding='utf-8') as fh:
+                fh.write(page.replace('** \\- ', '** - '))
+            self.assertEqual(parse(path), parse(os.path.join(FIX, name)))
+
 
 class Periodicity(unittest.TestCase):
     def test_days_present_decide_the_periodicity(self):

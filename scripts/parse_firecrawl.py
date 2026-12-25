@@ -19,8 +19,9 @@ import io
 import re
 import sys
 
-# Departure line as firecrawl renders it: **05:00** \- 05:34
-TIME = re.compile(r'^\*\*(\d{2}:\d{2})\*\* \\- (\d{2}:\d{2})$')
+# Departure line as firecrawl renders it: **05:00** \- 05:34, or with a plain
+# hyphen: the escaping depends on the firecrawl server.
+TIME = re.compile(r'^\*\*(\d{2}:\d{2})\*\* \\?- (\d{2}:\d{2})$')
 
 
 def parse(path):
