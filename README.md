@@ -161,8 +161,9 @@ fixtures: `python -m unittest discover -s tests -v`. GitHub runs them
 
 Data comes from `autobusubilietai.lt` through the firecrawl CLI, scraped for a
 workday, a Saturday and a Sunday so periodicity follows from which days a trip
-appears on. A row without a route line and a fare is a page marker, not a departure,
-and is discarded — see [.claude/skills/grafikai/SKILL.md](.claude/skills/grafikai/SKILL.md).
+appears on. A row without a duration and a route line is a page marker, not a departure,
+and is discarded, as are journeys with a change of bus; a trip whose tickets are not yet
+sold online has no fare and is kept — see [.claude/skills/grafikai/SKILL.md](.claude/skills/grafikai/SKILL.md).
 
 ### Root
 
