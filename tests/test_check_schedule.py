@@ -142,6 +142,18 @@ class FirecrawlParser(unittest.TestCase):
                 fh.write(page.replace('** \\- ', '** - '))
             self.assertEqual(parse(path), parse(os.path.join(FIX, name)))
 
+    def test_reads_routes_without_the_timetable_link_text(self):
+        # Scraped 2026-12-25: the route line no longer ends in "Reiso tvarkaraštis".
+        name = 'kaunas-juragiai_2026-12-31.md'
+        self.assertNotIn('Reiso tvarkara', read_fixture(name, 'r'))
+        trips = parse(os.path.join(FIX, name))
+        self.assertEqual(len(trips), 24)   # 19 local + 5 intercity
+        self.assertEqual(trips['05:00', 'Kaunas-Jonučiai-Skriaudžiai'],
+                         dict(dep='05:00', arr='05:34', route='Kaunas-Jonučiai-Skriaudžiai',
+                              carrier='Kautra', price='1,50 €'))
+        for rec in trips.values():
+            self.assertTrue(rec['price'].endswith('€'), rec)
+
 
 class Periodicity(unittest.TestCase):
     def test_days_present_decide_the_periodicity(self):

@@ -4,8 +4,10 @@ Parses firecrawl-scraped autobusubilietai.lt search pages into a trip table.
 Why this exists: the search page renders round-hour markers (05:00, 06:00, 08:00 ...)
 that look like departures but carry no route, no carrier and no price. The older
 Playwright scraper collected them as real trips, which put ~16 non-existent intercity
-departures into the app. A trip is only real if its card contains a route line ending
-in "Reiso tvarkaraštis". Everything else is discarded here.
+departures into the app. A trip is only real if its card has a duration ("Trukmė") with
+the route on the next line, and a fare. Everything else is discarded here, journeys with
+a change of bus ("Kelionė su persėdimu") included. The route line used to end in the
+link text "Reiso tvarkaraštis"; the scraped page lost it in December 2026.
 
 Usage:
     python scripts/parse_firecrawl.py <workday.md> <saturday.md> <sunday.md>
@@ -34,19 +36,29 @@ def parse(path):
         if not m:
             continue
         dep, arr = m.groups()
-        window = [x.strip() for x in lines[i + 1:i + 12] if x.strip()]
+        window = [x.strip() for x in lines[i + 1:i + 25] if x.strip()]
         route = carrier = price = None
+        after_duration = False
         for w in window:
-            if 'Reiso tvarkara' in w:
+            if TIME.match(w):
+                break  # the next card
+            if 'persėdimu' in w:
+                route = None  # a journey with a change of bus
+                break
+            if w.startswith('Trukm'):
+                after_duration = True
+                continue
+            if after_duration and '![' not in w and not w.endswith('€'):
                 route = w.replace('Reiso tvarkaraštis', '').strip()
             elif w.endswith('€'):
                 price = w
-            elif route and not carrier and 'Trukm' not in w and w != 'Pirkti':
+            elif route and not carrier and w != 'Pirkti':
                 carrier = re.split(r'!\[', w)[0].strip()
-        if not route:
-            continue  # round-hour marker or collapsed duplicate card — not a trip
+            after_duration = False
+        if not (route and price):
+            continue  # round-hour marker, duplicate card or transfer — not a trip
         trips[(dep, route)] = dict(dep=dep, arr=arr, route=route,
-                                   carrier=carrier or '?', price=price or '?')
+                                   carrier=carrier or '?', price=price)
     return trips
 
 
